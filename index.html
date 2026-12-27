@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>OMARAI — عقل معرفي عربي حي</title>
+<style>
+  :root{
+    --bg:#0b0f17; --panel:#121826; --panel2:#182136; --line:#24314d;
+    --ink:#e8eefc; --muted:#93a3c4; --accent:#38bdf8; --accent2:#818cf8;
+    --user:#1d4ed8; --ok:#34d399; --warn:#fbbf24; --err:#f87171;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{margin:0; font-family:"Segoe UI",Tahoma,Arial,sans-serif; background:radial-gradient(1200px 600px at 80% -10%, #16233f 0%, var(--bg) 55%); color:var(--ink); display:flex; flex-direction:column}
+  header{display:flex; align-items:center; gap:12px; padding:14px 18px; border-bottom:1px solid var(--line); background:rgba(11,15,23,.7); backdrop-filter:blur(8px); position:sticky; top:0; z-index:5}
+  .logo{width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px;color:#06121f;box-shadow:0 6px 20px rgba(56,189,248,.35)}
+  .h-title{line-height:1.2}
+  .h-title b{font-size:19px; letter-spacing:.5px}
+  .h-title span{display:block; font-size:12px; color:var(--muted)}
+  .spacer{flex:1}
+  .pill{display:inline-flex;align-items:center;gap:7px;font-size:12px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel)}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--warn)}
+  .dot.on{background:var(--ok); box-shadow:0 0 8px var(--ok)}
+  .dot.off{background:var(--err)}
+  .legend{display:flex;gap:6px;flex-wrap:wrap;padding:8px 18px;border-bottom:1px solid var(--line);background:rgba(18,24,38,.6)}
+  .chip{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:3px 10px;background:var(--panel)}
+  .chip b{color:var(--ink); font-family:Consolas,monospace; font-size:11px}
+  main{flex:1; overflow-y:auto; padding:18px 14px 8px; max-width:860px; width:100%; margin:0 auto}
+  .msg{max-width:82%; padding:11px 15px; border-radius:18px; margin:0 0 12px; line-height:1.75; font-size:16px; white-space:pre-wrap; word-break:break-word; animation:pop .18s ease-out}
+  @keyframes pop{from{opacity:0; transform:translateY(4px)} to{opacity:1; transform:none}}
+  .msg.user{background:linear-gradient(135deg,#2563eb,#1d4ed8); margin-right:auto; border-bottom-left-radius:4px}
+  .msg.bot{background:var(--panel2); border:1px solid var(--line); margin-left:auto; border-bottom-right-radius:4px}
+  .msg .who{display:block; font-size:11px; color:var(--muted); margin-bottom:3px}
+  .msg.ghost{opacity:.55; border-style:dashed}
+  .welcome{text-align:center; color:var(--muted); padding:26px 10px 6px; line-height:1.9}
+  .welcome h2{color:var(--ink); margin:0 0 4px; font-size:22px}
+  .starters{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:14px}
+  .starter{cursor:pointer;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:8px 16px;font-size:14px;font-family:inherit}
+  .starter:hover{border-color:var(--accent)}
+  .dock{max-width:860px;width:100%;margin:0 auto;padding:10px 14px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:rgba(11,15,23,.85);backdrop-filter:blur(8px)}
+  .phase{text-align:center;font-size:13px;color:var(--accent);min-height:20px;margin-bottom:6px}
+  .row{display:flex;gap:9px;align-items:center}
+  .orb{width:58px;height:58px;flex:0 0 auto;border-radius:50%;border:none;cursor:pointer;position:relative;background:radial-gradient(circle at 35% 30%, #7dd3fc, var(--accent) 45%, var(--accent2));color:#06121f;font-size:24px;display:flex;align-items:center;justify-content:center;transition:transform .15s;box-shadow:0 8px 24px rgba(56,189,248,.35)}
+  .orb:active{transform:scale(.94)}
+  .orb.live{animation:pulse 1.4s ease-in-out infinite}
+  .orb.speaking{animation:pulse .8s ease-in-out infinite}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(56,189,248,.45)}50%{box-shadow:0 0 0 16px rgba(56,189,248,0)}}
+  #text{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:999px;color:var(--ink);padding:14px 18px;font-size:16px;font-family:inherit;outline:none;min-width:0}
+  #text:focus{border-color:var(--accent)}
+  .iconbtn{width:48px;height:48px;flex:0 0 auto;border-radius:50%;border:1px solid var(--line);background:var(--panel2);color:var(--ink);font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+  .iconbtn:hover{border-color:var(--accent)}
+  .iconbtn.on{background:var(--accent);color:#06121f;border-color:var(--accent)}
+  .toggles{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin-top:9px;font-size:12.5px;color:var(--muted)}
+  .toggles label{display:flex;gap:6px;align-items:center;cursor:pointer}
+  .toggles input{accent-color:var(--accent);width:16px;height:16px}
+  .hint{text-align:center;font-size:11.5px;color:var(--muted);margin-top:6px}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">O</div>
+  <div class="h-title"><b>OMARAI</b><span>عقل معرفي عربي — نسخة حية للتجربة</span></div>
+  <div class="spacer"></div>
+  <span class="pill"><span class="dot" id="dot"></span><span id="connTxt">جارٍ الاتصال…</span></span>
+</header>
+<div class="legend">
+  <span class="chip"><b>VERIFIED</b> تم التحقق منه</span>
+  <span class="chip"><b>INFERRED</b> استنتاج</span>
+  <span class="chip"><b>PROPOSED</b> اقتراح</span>
+  <span class="chip"><b>UNKNOWN</b> غير معروف</span>
+</div>
+
+<main id="chat">
+  <div class="welcome" id="welcome">
+    <h2>أهلًا بيك في Omarai 👋</h2>
+    <div>اتكلم معايا صوت أو اكتب — أقدر أساعدك بالمصري.<br>اضغط الدايرة الكبيرة وابدأ الكلام، أو اكتب تحت.</div>
+    <div style="font-size:12px;margin-top:10px">نسخة تجريبية: مفيش بحث أو تحقق مباشر من المصادر أو تنفيذ مهام خارج المحادثة، وتصنيفات الردود مش تحقق مستقل. الرسائل لـ Pollinations لتوليد الرد، والردود تُنطق من متصفحك. المحادثة في الصفحة لحد ما تقفلها أو تحدّثها. الرابط لأي حد معاه، فبلاش بيانات حساسة.</div>
+    <div class="starters">
+      <button class="starter" data-q="مين أنت يا Omarai وبتعمل إيه؟">مين أنت يا Omarai؟</button>
+      <button class="starter" data-q="اشرحلي فكرة Omarai ببساطة في سطرين">اشرح فكرتك ببساطة</button>
+      <button class="starter" data-q="ساعدني أخطط ليوم مثمر بكرة خطوة بخطوة">خطط ليومي بكرة</button>
+    </div>
+  </div>
+</main>
+
+<div class="dock">
+  <div class="phase" id="phase">جاهز — اضغط الدايرة وتكلم، أو اكتب رسالة</div>
+  <div class="row">
+    <button class="orb" id="orb" title="محادثة صوتية حية">🎙️</button>
+    <input id="text" type="text" placeholder="اكتب هنا… أو اضغط الدايرة واتكلم" autocomplete="off">
+    <button class="iconbtn on" id="speakBtn" title="نطق الردود">🔊</button>
+    <button class="iconbtn" id="sendBtn" title="إرسال">➤</button>
+  </div>
+  <div class="toggles">
+    <label><input type="checkbox" id="loopChk" checked> محادثة صوتية مستمرة (يرد ويسمع تاني لوحده)</label>
+    <label><input type="checkbox" id="autoChk" checked> إرسال تلقائي بعد الكلام</label>
+  </div>
+  <div class="hint" id="voiceHint">الإدخال الصوتي بيشتغل في Chrome وEdge، والكلام بيتبعت لخدمة التعرف بتاعة المتصفح. للتحقق من النص قبل إرساله، ألغِ «إرسال تلقائي». الرد يُنطق بعد اكتماله من متصفحك.</div>
+  <div class="hint">الرسائل تُرسل لـ Pollinations لتوليد الرد، والتعرف على الصوت حسب خدمة متصفحك. الرابط متاح لكل من يملكه؛ تجنّب البيانات الحساسة.</div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const chat = $('chat'), textIn = $('text'), phaseEl = $('phase'), orb = $('orb');
+const dot = $('dot'), connTxt = $('connTxt');
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let history = [], busy = false, loopOn = false, listening = false;
+let recog = null, ghostEl = null, voiceTimer = null;
+let arVoice = null, skipEnd = false, speakGeneration = 0, activeAudio = null, audioUrl = null;
+
+function setPhase(t){ phaseEl.textContent = t; }
+function scrollDown(){ chat.scrollTop = chat.scrollHeight; }
+function addMsg(role, content, ghost){
+  $('welcome')?.remove();
+  const d = document.createElement('div');
+  d.className = 'msg ' + (role === 'user' ? 'user' : 'bot') + (ghost ? ' ghost' : '');
+  const who = document.createElement('span'); who.className = 'who';
+  who.textContent = role === 'user' ? 'أنت' : 'Omarai';
+  const body = document.createElement('span'); body.textContent = content;
+  d.appendChild(who); d.appendChild(body); chat.appendChild(d); scrollDown();
+  return body;
+}
+
+/* ---------- connection status ---------- */
+const UPSTREAM_CHAT = 'https://text.pollinations.ai/openai';
+const SYSTEM_PROMPT = "أنت Omarai، مساعد معرفي عربي يتكلم باللهجة المصرية الطبيعية، باختصار ووضوح ودفء. تفهم ما يقصده المستخدم من كلامه حتى لو كان غير مكتمل أو عامي، وتربط كلامه بما سبق في المحادثة. التزم بالصدق المعرفي: ميّز دائمًا بين VERIFIED (معلومة تم التحقق منها)، وINFERRED (استنتاج مبني على معطيات)، وPROPOSED (اقتراح أو رأي قابل للتقييم)، وUNKNOWN (ما لا تعرفه أو لم يتم التحقق منه). لا تخترع معلومات، ولا تدّعِ أنك قرأت شيئًا لم تقرأه أو نفّذت شيئًا لم تنفّذه. هذه النسخة لا تحتوي على أدوات بحث أو تصفح أو تحقق من المصادر، ولا تتصل بحسابات المستخدم أو تنفذ أي إجراءات خارجية. لا تصف أي ادعاء بأنه VERIFIED إلا بعد تحقق مباشر فعلي، وهو غير متاح في هذه المحادثة. معلومات المستخدم منسوبة إليه ولا يعني ذكره لها أنها متحققة. لا تصف مجرد تخمين أو معرفة سابقة بأنها حقيقة متحققة. إذا كان الطلب ناقصًا أو غامضًا بشكل يؤثر على النتيجة، وضّح النقص واسأل سؤالًا واحدًا محددًا بدل تخمين معنى. ردودك ستُقرأ بصوت مسموع غالبًا، فاجعلها قصيرة نسبيًا (فقرات قصيرة)، وتجنب الجداول والرموز والروابط الطويلة، واكتب الأرقام والتواريخ بصيغة واضحة للنطق. لا تستخدم تنسيق Markdown المعقد.";
+async function health(){
+  try{
+    const r = await fetch(UPSTREAM_CHAT, {method:'OPTIONS'});
+    if(r.ok || r.status === 204 || r.status === 405){ dot.className = 'dot on'; connTxt.textContent = 'جاهز للمحادثة'; return true; }
+    throw 0;
+  }catch(e){ dot.className = 'dot off'; connTxt.textContent = 'غير متصل بالخدمة'; return false; }
+}
+health(); setInterval(health, 30000);
+
+/* ---------- voices (TTS) ---------- */
+function pickVoice(){
+  const vs = speechSynthesis.getVoices();
+  arVoice = vs.find(v => /ar[-_]EG/i.test(v.lang)) || vs.find(v => /^ar/i.test(v.lang)) || null;
+}
+if ('speechSynthesis' in window){ pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+function cleanForSpeech(t){
+  return t.replace(/```[\s\S]*?```/g,' ').replace(/[#>*_`~|]/g,' ')
+          .replace(/https?:\/\/\S+/g,' ').replace(/\s+/g,' ').trim();
+}
+function stopSpeech(){
+  speakGeneration++;
+  clearTimeout(voiceTimer);
+  if (activeAudio){ activeAudio.pause(); activeAudio.removeAttribute('src'); activeAudio.load(); activeAudio = null; }
+  if (audioUrl){ URL.revokeObjectURL(audioUrl); audioUrl = null; }
+  window.speechSynthesis?.cancel();
+  orb.classList.remove('speaking');
+}
+async function speak(text){
+  if (!$('speakBtn').classList.contains('on')) { afterSpeak(); return; }
+  const clean = cleanForSpeech(text);
+  if (!clean) { afterSpeak(); return; }
+  browserSpeak(clean);
+}
+function browserSpeak(clean){
+  if (!window.speechSynthesis){ orb.classList.remove('speaking'); setPhase('الصوت مش متاح دلوقتي، تقدر تقرأ الرد'); return; }
+  const chunks = clean.match(/[^.!؟?؛\n]{1,220}[.!؟?؛]?/g) || [clean];
+  let pending = chunks.length, generation = ++speakGeneration;
+  orb.classList.add('speaking'); setPhase('Omarai بيتكلم…');
+  chunks.forEach(c => {
+    const u = new SpeechSynthesisUtterance(c);
+    u.lang = 'ar-EG'; u.rate = 1.02;
+    if (arVoice) u.voice = arVoice;
+    u.onend = u.onerror = () => { if (generation === speakGeneration && --pending <= 0){ clearTimeout(voiceTimer); orb.classList.remove('speaking'); afterSpeak(); } };
+    speechSynthesis.speak(u);
+  });
+  clearTimeout(voiceTimer);
+  voiceTimer = setTimeout(() => { if (generation === speakGeneration){ speakGeneration++; speechSynthesis.cancel(); afterSpeak(); } }, 90000);
+}
+function afterSpeak(){
+  orb.classList.remove('speaking');
+  if (loopOn && $('loopChk').checked && SR){ setPhase('سمعتك، اتفضل…'); setTimeout(startListen, 450); }
+  else { loopOn = false; setPhase('جاهز — اضغط الدايرة وتكلم، أو اكتب رسالة'); }
+}
+
+/* ---------- speech recognition (STT) ---------- */
+if (!SR){
+  $('voiceHint').textContent = 'المتصفح ده لا يدعم الإدخال الصوتي — جرّب Chrome أو Edge. الكتابة متاحة، والنطق حسب دعم جهازك.';
+  orb.style.opacity = '.45';
+}
+function startListen(){
+  if (!SR || busy || listening) return;
+  recog = new SR();
+  skipEnd = false;
+  recog.lang = 'ar-EG'; recog.interimResults = true; recog.continuous = false; recog.maxAlternatives = 1;
+  let finalTxt = '';
+  recog.onstart = () => { listening = true; orb.classList.add('live'); orb.textContent = '🔴'; setPhase('بستمع… اتكلم دلوقتي'); };
+  recog.onresult = e => {
+    let interim = ''; finalTxt = '';
+    for (const r of e.results){
+      if (r.isFinal) finalTxt += r[0].transcript;
+      else interim += r[0].transcript;
+    }
+    if (ghostEl) ghostEl.textContent = finalTxt + interim;
+    else if (interim || finalTxt) ghostEl = addMsg('user', finalTxt + interim, true);
+    textIn.value = finalTxt + interim;
+  };
+  recog.onerror = e => {
+    listening = false; orb.classList.remove('live'); orb.textContent = '🎙️';
+    ghostEl?.parentElement?.remove(); ghostEl = null;
+    if (['not-allowed','service-not-allowed','audio-capture','network'].includes(e.error)){ loopOn = false; skipEnd = true; }
+    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') setPhase('⚠️ إذن الميكروفون مرفوض — اسمح بالميكروفون أو اكتب رسالة');
+    else if (e.error === 'network') setPhase('خدمة التعرف على الصوت غير متاحة على الشبكة — جرّب تاني أو اكتب');
+    else if (e.error !== 'aborted') setPhase('ما سمعتش كويس — جرّب تاني أو اكتب');
+  };
+  recog.onend = () => {
+    listening = false; orb.classList.remove('live'); orb.textContent = '🎙️';
+    if (skipEnd){ ghostEl?.parentElement?.remove(); ghostEl = null; return; }
+    const txt = (finalTxt || textIn.value).trim();
+    ghostEl?.parentElement?.remove(); ghostEl = null;
+    if (txt && $('autoChk').checked){ send(txt); }
+    else if (txt){ setPhase('سمعتك — دوس إرسال أو عدّل النص'); }
+    else if (loopOn && $('loopChk').checked && !busy){ setPhase('لسه بستمع… اتكلم في أي وقت'); setTimeout(startListen, 600); }
+  };
+  try{ recog.start(); }catch(e){}
+}
+function stopListen(){
+  skipEnd = true;
+  try{ recog && recog.abort(); }catch(e){} listening = false;
+}
+
+/* ---------- chat (SSE streaming) ---------- */
+async function send(userText){
+  const txt = (userText ?? textIn.value).trim();
+  if (!txt || busy) return;
+  stopListen(); stopSpeech();
+  busy = true;
+  addMsg('user', txt);
+  history.push({role:'user', content: txt});
+  textIn.value = '';
+  setPhase('Omarai بيفكر…');
+  const bodyEl = addMsg('bot', '');
+  let full = '', gotAny = false;
+  try{
+    const r = await fetch(UPSTREAM_CHAT, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({model:'openai', stream:true, temperature:0.7, messages:[{role:'system', content:SYSTEM_PROMPT}, ...history.slice(-12)]})
+    });
+    if (!r.ok || !r.body) throw new Error('HTTP ' + r.status);
+    const reader = r.body.getReader(), dec = new TextDecoder();
+    let buf = '', streamDone = false;
+    while (!streamDone){
+      const {done, value} = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, {stream:true});
+      const lines = buf.split('\n'); buf = lines.pop();
+      for (const ln of lines){
+        const s = ln.trim();
+        if (!s.startsWith('data:')) continue;
+        const data = s.slice(5).trim();
+        if (data === '[DONE]'){ streamDone = true; break; }
+        try{
+          const item = JSON.parse(data);
+          if (item.error) throw new Error(typeof item.error === 'string' ? item.error : 'upstream error');
+          const t = item.choices?.[0]?.delta?.content || '';
+          if (t){ full += t; gotAny = true; bodyEl.textContent = full; scrollDown(); }
+        }catch(e){}
+      }
+    }
+    if (!gotAny) throw new Error('empty response');
+  }catch(e){
+    bodyEl.textContent = '⚠️ حصلت مشكلة في الاتصال بالخدمة. جرّب تاني بعد ثواني.';
+    full = '';
+  }
+  if (full.trim()){
+    history.push({role:'assistant', content: full});
+    if (history.length > 24) history = history.slice(-24);
+  }
+  busy = false;
+  if (full.trim()) speak(full); else afterSpeak();
+}
+
+/* ---------- controls ---------- */
+orb.addEventListener('click', () => {
+  if (loopOn){
+    loopOn = false; stopListen(); stopSpeech();
+    orb.classList.remove('live','speaking'); orb.textContent = '🎙️';
+    setPhase('وقفت المحادثة الصوتية — اكتب أو دوس الدايرة من تاني');
+  } else {
+    loopOn = true;
+    if (!SR){ setPhase('المتصفح لا يدعم الصوت — اكتب رسالتك'); loopOn = false; textIn.focus(); return; }
+    stopSpeech();
+    startListen();
+  }
+});
+$('sendBtn').addEventListener('click', () => send());
+textIn.addEventListener('keydown', e => { if (e.key === 'Enter') send(); });
+$('speakBtn').addEventListener('click', function(){
+  this.classList.toggle('on');
+  this.textContent = this.classList.contains('on') ? '🔊' : '🔇';
+  if (!this.classList.contains('on')){ stopSpeech(); afterSpeak(); }
+});
+document.querySelectorAll('.starter').forEach(b => b.addEventListener('click', () => send(b.dataset.q)));
+</script>
+</body>
+</html>
