@@ -96,8 +96,8 @@
     <label><input type="checkbox" id="loopChk" checked> محادثة صوتية مستمرة (يرد ويسمع تاني لوحده)</label>
     <label><input type="checkbox" id="autoChk" checked> إرسال تلقائي بعد الكلام</label>
   </div>
-  <div class="hint" id="voiceHint">الإدخال الصوتي بيشتغل في Chrome وEdge، والكلام بيتبعت لخدمة التعرف بتاعة المتصفح. للتحقق من النص قبل إرساله، ألغِ «إرسال تلقائي». الرد يُنطق بعد اكتماله من متصفحك.</div>
-  <div class="hint">الرسائل تُرسل لـ Pollinations لتوليد الرد، والتعرف على الصوت حسب خدمة متصفحك. الرابط متاح لكل من يملكه؛ تجنّب البيانات الحساسة.</div>
+  <div class="hint" id="voiceHint">التعرف الصوتي يعمل على جهازك باستخدام Whisper عند دعم التسجيل، ويحتاج تنزيل نموذج عند أول استخدام. على المتصفحات الأخرى قد تُستخدم خدمة التعرف الخاصة بالمتصفح. راجع النص بإلغاء «إرسال تلقائي»؛ النطق يعتمد على أصوات جهازك.</div>
+  <div class="hint">الرسائل تُرسل لـ Pollinations لتوليد الرد. الرابط متاح لكل من يملكه؛ تجنّب البيانات الحساسة.</div>
 </div>
 
 <script>
@@ -159,15 +159,16 @@ async function speak(text){
   browserSpeak(clean);
 }
 function browserSpeak(clean){
-  if (!window.speechSynthesis){ orb.classList.remove('speaking'); setPhase('الصوت مش متاح دلوقتي، تقدر تقرأ الرد'); return; }
+  if (!window.speechSynthesis){ loopOn = false; orb.classList.remove('speaking'); setPhase('النطق مش متاح على جهازك، تقدر تقرأ الرد'); return; }
   const chunks = clean.match(/[^.!؟?؛\n]{1,220}[.!؟?؛]?/g) || [clean];
-  let pending = chunks.length, generation = ++speakGeneration;
+  let pending = chunks.length, generation = ++speakGeneration, speechFailed = false;
   orb.classList.add('speaking'); setPhase('Omarai بيتكلم…');
   chunks.forEach(c => {
     const u = new SpeechSynthesisUtterance(c);
     u.lang = 'ar-EG'; u.rate = 1.02;
     if (arVoice) u.voice = arVoice;
-    u.onend = u.onerror = () => { if (generation === speakGeneration && --pending <= 0){ clearTimeout(voiceTimer); orb.classList.remove('speaking'); afterSpeak(); } };
+    const finished = () => { if (generation === speakGeneration && --pending <= 0){ clearTimeout(voiceTimer); orb.classList.remove('speaking'); if(speechFailed){loopOn=false;setPhase('تعذّر نطق الرد على جهازك، تقدر تقرأه');}else afterSpeak(); } };
+    u.onend = finished; u.onerror = () => { speechFailed = true; finished(); };
     speechSynthesis.speak(u);
   });
   clearTimeout(voiceTimer);
@@ -188,7 +189,7 @@ async function getWhisper(){
       const mod = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2');
       mod.env.allowLocalModels = false;
       return await mod.pipeline('automatic-speech-recognition', 'Xenova/whisper-tiny', {dtype:'q8'});
-    })();
+    })().catch(error => { whisperPromise = null; throw error; });
   }
   return whisperPromise;
 }
@@ -318,7 +319,7 @@ async function send(userText){
   try{
     const r = await fetch(UPSTREAM_CHAT, {
       method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({model:'openai', stream:true, temperature:0.7, messages:[{role:'system', content:SYSTEM_PROMPT}, ...history.slice(-12)]})
+      body: JSON.stringify({model:'openai', stream:true, temperature:0.7, max_tokens:240, messages:[{role:'system', content:SYSTEM_PROMPT}, ...history.slice(-12)]})
     });
     if (!r.ok || !r.body) throw new Error('HTTP ' + r.status);
     const reader = r.body.getReader(), dec = new TextDecoder();
