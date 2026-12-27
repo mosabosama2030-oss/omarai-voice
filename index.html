@@ -175,16 +175,93 @@ function browserSpeak(clean){
 }
 function afterSpeak(){
   orb.classList.remove('speaking');
-  if (loopOn && $('loopChk').checked && SR){ setPhase('سمعتك، اتفضل…'); setTimeout(startListen, 450); }
+  if (loopOn && $('loopChk').checked && (SR || hasRecorder)){ setPhase('سمعتك، اتفضل…'); setTimeout(startListen, 450); }
   else { loopOn = false; setPhase('جاهز — اضغط الدايرة وتكلم، أو اكتب رسالة'); }
 }
 
 /* ---------- speech recognition (STT) ---------- */
-if (!SR){
+const hasRecorder = !!(navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
+let mediaSession = null, whisperPromise = null;
+async function getWhisper(){
+  if (!whisperPromise){
+    whisperPromise = (async () => {
+      const mod = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2');
+      mod.env.allowLocalModels = false;
+      return await mod.pipeline('automatic-speech-recognition', 'Xenova/whisper-tiny', {dtype:'q8'});
+    })();
+  }
+  return whisperPromise;
+}
+async function startRecording(){
+  if (busy || listening || mediaSession || !loopOn) return;
+  const s = {cancelled:false, recorder:null, stream:null, timer:null, ctx:null, chunks:[], heard:false};
+  mediaSession = s; listening = true; setPhase('جارٍ طلب إذن الميكروفون…');
+  try{
+    s.stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+    if (s.cancelled){ s.stream.getTracks().forEach(t=>t.stop()); if(mediaSession===s) mediaSession=null; listening=false; return; }
+    s.recorder = new MediaRecorder(s.stream);
+    s.recorder.ondataavailable = e => { if(e.data.size) s.chunks.push(e.data); };
+    s.recorder.onerror = () => { s.failed = true; };
+    s.recorder.onstop = async () => {
+      clearInterval(s.timer); s.stream?.getTracks().forEach(t=>t.stop());
+      if (s.ctx) s.ctx.close().catch(()=>{});
+      if (s.cancelled){ if(mediaSession===s) mediaSession=null; return; }
+      listening = false; orb.classList.remove('live'); orb.textContent = '🎙️';
+      if (s.failed || !s.chunks.length){ if(mediaSession===s) mediaSession=null; loopOn=false; setPhase('التسجيل ما اشتغلش — جرّب تاني أو اكتب'); return; }
+      if (!s.heard && s.hasAnalyzer){
+        if(mediaSession===s) mediaSession=null;
+        if(loopOn){ setPhase('ما سمعتش كلام، جرّب تتكلم أو قرّب من الميكروفون'); setTimeout(startListen, 700); }
+        return;
+      }
+      setPhase('بحوّل كلامك لنص…');
+      try{
+        const blob = new Blob(s.chunks, {type:s.recorder.mimeType || 'audio/webm'});
+        const buf = await blob.arrayBuffer();
+        const ac = new AudioContext({sampleRate:16000});
+        const audioBuf = await ac.decodeAudioData(buf.slice(0));
+        await ac.close().catch(()=>{});
+        const pcm = audioBuf.getChannelData(0);
+        const transcriber = await getWhisper();
+        const out = await transcriber(pcm, {language:'ar', task:'transcribe'});
+        if (s.cancelled) return;
+        if(mediaSession===s) mediaSession=null;
+        const transcript = (out.text || '').trim();
+        if (!transcript){ setPhase('ما قدرتش أفهم الكلام — جرّب تاني'); if(loopOn) setTimeout(startListen,700); return; }
+        textIn.value = transcript;
+        if ($('autoChk').checked) send(transcript);
+        else { loopOn=false; setPhase('سمعتك — راجع النص وعدّله قبل ما تضغط إرسال'); }
+      }catch(e){
+        if(mediaSession===s) mediaSession=null;
+        if (!s.cancelled){ loopOn=false; setPhase('تعذّر تحويل الصوت لنص — جرّب تاني أو اكتب'); }
+      }
+    };
+    const AC = window.AudioContext || window.webkitAudioContext;
+    let analyser=null, samples=null, lastSpeech=Date.now(), started=Date.now();
+    if (AC){
+      try { s.ctx = new AC(); const source=s.ctx.createMediaStreamSource(s.stream); analyser=s.ctx.createAnalyser(); analyser.fftSize=1024; source.connect(analyser); samples=new Uint8Array(analyser.fftSize); s.hasAnalyzer=true; await s.ctx.resume(); }catch(e){}
+    }
+    if(s.cancelled){ s.stream.getTracks().forEach(t=>t.stop()); if(s.ctx) s.ctx.close().catch(()=>{}); if(mediaSession===s) mediaSession=null; listening=false; return; }
+    s.recorder.start(250); orb.classList.add('live'); orb.textContent='🔴'; setPhase('بستمع… اتكلم دلوقتي');
+    s.timer = setInterval(() => {
+      if(s.recorder.state !== 'recording') return;
+      let now=Date.now();
+      if(analyser && samples){ analyser.getByteTimeDomainData(samples); let sum=0; for(const v of samples){let x=(v-128)/128;sum+=x*x;} if(Math.sqrt(sum/samples.length)>0.018){s.heard=true;lastSpeech=now;} }
+      if(now-started>15000 || (s.heard && now-lastSpeech>1200 && now-started>1200) || (!s.heard && s.hasAnalyzer && now-started>9000)) s.recorder.stop();
+    }, 150);
+  }catch(e){
+    s.stream?.getTracks().forEach(t=>t.stop()); if(s.ctx) s.ctx.close().catch(()=>{});
+    if(s.cancelled) return;
+    if(mediaSession===s) mediaSession=null; listening=false; loopOn=false;
+    orb.classList.remove('live'); orb.textContent='🎙️';
+    setPhase(e.name === 'NotAllowedError' ? 'إذن الميكروفون مرفوض — اسمح بالميكروفون أو اكتب' : 'الميكروفون غير متاح — جرّب تاني أو اكتب');
+  }
+}
+if (!SR && !hasRecorder){
   $('voiceHint').textContent = 'المتصفح ده لا يدعم الإدخال الصوتي — جرّب Chrome أو Edge. الكتابة متاحة، والنطق حسب دعم جهازك.';
   orb.style.opacity = '.45';
 }
 function startListen(){
+  if (hasRecorder){ startRecording(); return; }
   if (!SR || busy || listening) return;
   recog = new SR();
   skipEnd = false;
@@ -222,6 +299,7 @@ function startListen(){
 }
 function stopListen(){
   skipEnd = true;
+  if(mediaSession){ const s=mediaSession; mediaSession=null; s.cancelled=true; clearInterval(s.timer); try{if(s.recorder && s.recorder.state !== 'inactive') s.recorder.stop();}catch(e){} if(!s.recorder){s.stream?.getTracks().forEach(t=>t.stop());} }
   try{ recog && recog.abort(); }catch(e){} listening = false;
 }
 
@@ -284,7 +362,7 @@ orb.addEventListener('click', () => {
     setPhase('وقفت المحادثة الصوتية — اكتب أو دوس الدايرة من تاني');
   } else {
     loopOn = true;
-    if (!SR){ setPhase('المتصفح لا يدعم الصوت — اكتب رسالتك'); loopOn = false; textIn.focus(); return; }
+    if (!SR && !hasRecorder){ setPhase('المتصفح لا يدعم الصوت — اكتب رسالتك'); loopOn = false; textIn.focus(); return; }
     stopSpeech();
     startListen();
   }
